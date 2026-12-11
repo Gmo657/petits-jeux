@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070c16">
+<title>Memory — petits jeux</title>
+<style>
+:root{--bg:#070c16;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#e9effb;--muted:#8b9dbb;--accent:#28f0c8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 20% 0%,#0d1c33 0%,#070c16 55%);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 30px}
+a.back{color:var(--muted);text-decoration:none;font-size:13px}
+a.back:hover{color:var(--accent)}
+h1{margin:8px 0 2px;font-size:26px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:10px 14px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stats>div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px}
+.stats span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stats b{font-size:18px;font-variant-numeric:tabular-nums}
+.hint{margin:14px 0 0;color:var(--muted);font-size:12.5px;text-align:center}
+.overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,8,16,.72);backdrop-filter:blur(6px);z-index:20}
+.overlay.show{display:grid}
+.card{background:#101a2c;border:1px solid var(--line);border-radius:16px;padding:22px;max-width:310px;text-align:center}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(6,1fr)}}
+.cm{position:relative;aspect-ratio:3/4;border:0;padding:0;background:transparent;perspective:600px}
+.cm .in{position:absolute;inset:0;border-radius:12px;transition:transform .28s ease;transform-style:preserve-3d;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03))}
+.cm .fa,.cm .ba{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;border-radius:12px}
+.cm .fa{font-size:22px;color:rgba(255,255,255,.28)}
+.cm .ba{transform:rotateY(180deg);background:#0f1a2c}
+.cm .ba svg{width:70%;height:70%}
+.cm.open .in{transform:rotateY(180deg)}
+.cm.done .in{border-color:rgba(40,240,200,.55);box-shadow:0 0 0 1px rgba(40,240,200,.25) inset}
+.cm.done{opacity:.75}
+select{font:inherit;border-radius:12px;border:1px solid var(--line);background:#101a2c;color:var(--txt);padding:10px}
+</style>
+</head><body>
+<div class="wrap">
+  <a class="back" href="https://gmo657.github.io/">← Retour au hub</a>
+  <h1>Memory</h1>
+  <p class="sub">Retourne les cartes deux par deux et retrouve toutes les paires.</p>
+  <div class="stats">
+    <div><span>Paires</span><b id="pairs">0 / 12</b></div>
+    <div><span>Coups</span><b id="moves">0</b></div>
+    <div><span>Temps</span><b id="time">0:00</b></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <select id="size"><option value="8">Facile — 8 paires</option><option value="12" selected>Normal — 12 paires</option><option value="15">Difficile — 15 paires</option></select>
+    <button id="new">Nouvelle partie</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Touche deux cartes · record enregistré sur cet appareil</p>
+</div>
+<div class="overlay" id="over"><div class="card"><h2>Bravo !</h2><p id="ovText"></p><button id="again">Rejouer</button></div></div>
+<script>
+(function(){
+'use strict';
+var SHAPES=[{"c":"#28f0c8","d":"<circle cx=\"32\" cy=\"32\" r=\"17\"/>"},{"c":"#ff3d81","d":"<rect x=\"15\" y=\"15\" width=\"34\" height=\"34\" rx=\"7\"/>"},{"c":"#ffd166","d":"<path d=\"M32 13l18 34H14z\"/>"},{"c":"#7c8cff","d":"<path d=\"M32 12l20 20-20 20-20-20z\"/>"},{"c":"#38e07b","d":"<path d=\"M32 12l16 9v18l-16 9-16-9V21z\"/>"},{"c":"#ff8a4c","d":"<path d=\"M32 12l6.2 12.6L52 26.6l-10 9.7 2.4 13.7L32 43.6l-12.4 6.4L22 36.3l-10-9.7 13.8-2z\"/>"},{"c":"#4cc9f0","d":"<path d=\"M26 12h12v14h14v12H38v14H26V38H12V26h14z\"/>"},{"c":"#f472b6","d":"<circle cx=\"32\" cy=\"32\" r=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\"/>"},{"c":"#c084fc","d":"<path d=\"M20 14a20 20 0 100 36 16 16 0 010-36z\"/>"},{"c":"#facc15","d":"<path d=\"M34 10L18 36h12l-4 18 20-28H34z\"/>"},{"c":"#fb7185","d":"<path d=\"M32 52S12 40 12 27a11 11 0 0120-6 11 11 0 0120 6c0 13-20 25-20 25z\"/>"},{"c":"#22d3ee","d":"<path d=\"M32 12s13 15 13 24a13 13 0 01-26 0c0-9 13-24 13-24z\"/>"}];
+var gridEl=document.getElementById('grid');
+var pairsEl=document.getElementById('pairs'),movesEl=document.getElementById('moves'),timeEl=document.getElementById('time');
+var first=null,lock=false,moves=0,found=0,total=8,t0=0,timer=null;
+function fmt(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r;}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=(Math.random()*(i+1))|0;var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function start(){
+  var n=Number(document.getElementById('size').value)||12;
+  total=n;moves=0;found=0;first=null;lock=false;
+  movesEl.textContent='0';pairsEl.textContent='0 / '+n;
+  document.getElementById('over').classList.remove('show');
+  var deck=[];
+  for(var i=0;i<n;i++){deck.push(i);deck.push(i);}
+  shuffle(deck);
+  gridEl.innerHTML='';
+  deck.forEach(function(id,k){
+    var b=document.createElement('button');
+    b.className='cm';b.dataset.pair=id;
+    var sh=SHAPES[id%SHAPES.length];
+    b.innerHTML='<div class="in"><div class="fa">?</div><div class="ba"><svg viewBox="0 0 64 64" fill="'+sh.c+'">'+sh.d+'</svg></div></div>';
+    b.onclick=function(){flip(b);};
+    gridEl.appendChild(b);
+  });
+  t0=Date.now();
+  if(timer)clearInterval(timer);
+  timer=setInterval(function(){timeEl.textContent=fmt((Date.now()-t0)/1000);},250);
+  timeEl.textContent='0:00';
+}
+function flip(b){
+  if(lock||b.classList.contains('open')||b.classList.contains('done'))return;
+  b.classList.add('open');
+  if(!first){first=b;return;}
+  moves++;movesEl.textContent=moves;
+  if(first.dataset.pair===b.dataset.pair){
+    first.classList.add('done');b.classList.add('done');first=null;found++;
+    pairsEl.textContent=found+' / '+total;
+    if(found===total)win();
+    return;
+  }
+  lock=true;var a=first;first=null;
+  setTimeout(function(){a.classList.remove('open');b.classList.remove('open');lock=false;},620);
+}
+function win(){
+  clearInterval(timer);
+  var secs=Math.round((Date.now()-t0)/1000);
+  var key='memory.best.'+total;
+  var best=Number(localStorage.getItem(key)||0);
+  var rec=!best||moves<best;
+  if(rec){try{localStorage.setItem(key,String(moves));}catch(e){}}
+  document.getElementById('ovText').textContent=moves+' coups en '+fmt(secs)+(rec?' — nouveau record !':' — record : '+best+' coups');
+  document.getElementById('over').classList.add('show');
+}
+document.getElementById('new').onclick=start;
+document.getElementById('again').onclick=start;
+document.getElementById('size').onchange=start;
+start();
+})();
+</script></body></html>
