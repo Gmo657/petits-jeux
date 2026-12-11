@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070c16">
+<title>Calcul mental — petits jeux</title>
+<style>
+:root{--bg:#070c16;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#e9effb;--muted:#8b9dbb;--accent:#28f0c8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 20% 0%,#0d1c33 0%,#070c16 55%);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 30px}
+a.back{color:var(--muted);text-decoration:none;font-size:13px}
+a.back:hover{color:var(--accent)}
+h1{margin:8px 0 2px;font-size:26px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:10px 14px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stats>div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px}
+.stats span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stats b{font-size:18px;font-variant-numeric:tabular-nums}
+.hint{margin:14px 0 0;color:var(--muted);font-size:12.5px;text-align:center}
+.overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,8,16,.72);backdrop-filter:blur(6px);z-index:20}
+.overlay.show{display:grid}
+.card{background:#101a2c;border:1px solid var(--line);border-radius:16px;padding:22px;max-width:310px;text-align:center}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#28f0c8,#7c8cff);transition:width .25s linear}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 16px;text-align:center;margin-bottom:10px}
+.q .op{font-size:clamp(30px,11vw,46px);font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.q .in{font-size:clamp(26px,9vw,38px);font-weight:800;color:var(--accent);min-height:1.2em;font-variant-numeric:tabular-nums}
+.q .in.empty{color:rgba(255,255,255,.25)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{padding:16px 0;font-size:20px;font-weight:700}
+.pad .ok{grid-column:span 2;background:linear-gradient(160deg,#0f6b60,#0c4b52);border-color:rgba(40,240,200,.4)}
+.flash{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:8px 14px;border-radius:99px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.flash.show{opacity:1}
+select{font:inherit;border-radius:12px;border:1px solid var(--line);background:#101a2c;color:var(--txt);padding:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="https://gmo657.github.io/">← Retour au hub</a>
+  <h1>Calcul mental</h1>
+  <p class="sub">Soixante secondes pour résoudre un maximum d'opérations.</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="stats">
+    <div><span>Score</span><b id="score">0</b></div>
+    <div><span>Série</span><b id="streak">0</b></div>
+    <div><span>Record</span><b id="best">0</b></div>
+  </div>
+  <div class="q"><div class="op" id="op">7 × 8</div><div class="in empty" id="input">—</div></div>
+  <div class="pad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="del">←</button><button data-k="0">0</button><button data-k="ok" class="ok">Valider</button>
+  </div>
+  <p class="hint">Clavier numérique accepté · Entrée pour valider</p>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <select id="level"><option value="1">Facile — additions et soustractions</option><option value="2" selected>Moyen — tables et calculs</option><option value="3">Difficile — tout mélangé</option></select>
+    <button id="new">Nouvelle partie</button>
+  </div>
+</div>
+<div class="overlay" id="over"><div class="card"><h2>Temps écoulé</h2><p id="ovText"></p><button id="again">Rejouer</button></div></div>
+<div class="flash" id="flash"></div>
+<script>
+(function(){
+'use strict';
+var opEl=document.getElementById('op'),inEl=document.getElementById('input'),barEl=document.getElementById('bar');
+var scoreEl=document.getElementById('score'),streakEl=document.getElementById('streak'),bestEl=document.getElementById('best');
+var score=0,streak=0,best=Number(localStorage.getItem('calcul.best')||0),answer=0,val='',running=false,tEnd=0,timer=null,level=2;
+var flashEl=document.getElementById('flash');
+bestEl.textContent=best;
+function flash(txt,col){
+  flashEl.textContent=txt;flashEl.style.background=col;flashEl.classList.add('show');
+  clearTimeout(flashEl._t);flashEl._t=setTimeout(function(){flashEl.classList.remove('show');},520);
+}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function makeQuestion(){
+  var a,b,op,res;
+  var lv=level;
+  if(lv===1){op=Math.random()<0.5?'+':'−';a=rnd(2,40);b=rnd(2,30);if(op==='−'&&b>a){var t=a;a=b;b=t;}res=op==='+'?a+b:a-b;}
+  else if(lv===2){var r=Math.random();if(r<0.55){op='×';a=rnd(2,12);b=rnd(2,12);res=a*b;}else if(r<0.8){op='+';a=rnd(12,90);b=rnd(8,60);res=a+b;}else{op='−';a=rnd(20,99);b=rnd(5,60);if(b>a){var u=a;a=b;b=u;}res=a-b;}}
+  else{var q=Math.random();if(q<0.45){op='×';a=rnd(3,20);b=rnd(3,19);res=a*b;}else if(q<0.7){op='+';a=rnd(25,180);b=rnd(15,120);res=a+b;}else if(q<0.9){op='−';a=rnd(40,200);b=rnd(10,90);if(b>a){var w=a;a=b;b=w;}res=a-b;}else{op='÷';b=rnd(2,12);res=rnd(2,15);a=b*res;}}
+  answer=res;
+  opEl.textContent=a+' '+op+' '+b;
+  val='';renderInput();
+}
+function renderInput(){
+  inEl.textContent=val===''?'—':val;
+  inEl.className='in'+(val===''?' empty':'');
+}
+function press(k){
+  if(!running)return;
+  if(k==='del'){val=val.slice(0,-1);renderInput();return;}
+  if(k==='ok'){submit();return;}
+  if(val.length>=4)return;
+  val+=k;renderInput();
+}
+function submit(){
+  if(val==='')return;
+  if(Number(val)===answer){
+    score+=10+Math.min(20,streak*2);streak++;
+    flash('Bien !','rgba(40,240,200,.18)');
+    scoreEl.textContent=score;streakEl.textContent=streak;
+    makeQuestion();
+  }else{
+    streak=0;score=Math.max(0,score-5);
+    flash('Raté','rgba(255,61,129,.20)');
+    streakEl.textContent='0';scoreEl.textContent=score;
+    val='';renderInput();
+  }
+}
+function tick(){
+  var left=tEnd-Date.now();
+  if(left<=0){stop();return;}
+  barEl.style.width=(left/60000*100).toFixed(1)+'%';
+}
+function start(){
+  level=Number(document.getElementById('level').value)||2;
+  score=0;streak=0;running=true;scoreEl.textContent='0';streakEl.textContent='0';
+  document.getElementById('over').classList.remove('show');
+  makeQuestion();
+  tEnd=Date.now()+60000;
+  barEl.style.width='100%';
+  if(timer)clearInterval(timer);
+  timer=setInterval(tick,100);
+}
+function stop(){
+  running=false;clearInterval(timer);barEl.style.width='0%';
+  var rec=score>best;
+  if(rec){best=score;try{localStorage.setItem('calcul.best',String(best));}catch(e){}}
+  bestEl.textContent=best;
+  document.getElementById('ovText').textContent='Score : '+score+(rec?' — nouveau record !':' — record : '+best);
+  document.getElementById('over').classList.add('show');
+}
+Array.prototype.forEach.call(document.querySelectorAll('.pad button'),function(b){
+  b.onclick=function(){press(b.dataset.k);};
+});
+document.addEventListener('keydown',function(e){
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace'){e.preventDefault();press('del');}
+  else if(e.key==='Enter'){e.preventDefault();press('ok');}
+});
+document.getElementById('new').onclick=start;
+document.getElementById('again').onclick=start;
+document.getElementById('level').onchange=start;
+start();
+})();
+</script>
+</body>
+</html>
