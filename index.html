@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070c16">
+<title>Petits jeux</title>
+<style>
+:root{--bg:#070c16;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#e9effb;--muted:#8b9dbb;--accent:#28f0c8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 20% 0%,#0d1c33 0%,#070c16 55%);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:34px 18px 60px}
+h1{margin:0 0 6px;font-size:30px}
+p.sub{margin:0 0 26px;color:var(--muted)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-2px);border-color:rgba(40,240,200,.45)}
+.card h2{margin:0 0 4px;font-size:18px}
+.card span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.card p{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+footer{margin-top:30px;color:var(--muted);font-size:12.5px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Petits jeux</h1>
+  <p class="sub">Quatre jeux courts, jouables au doigt comme à la souris, avec les records gardés sur l'appareil.</p>
+  <div class="grid">
+    <a class="card" href="2048/">
+      <span>Puzzle</span>
+      <h2>2048</h2>
+      <p>Fais glisser les tuiles et fusionne les nombres jusqu'à 2048.</p>
+    </a>
+    <a class="card" href="memory/">
+      <span>Mémoire</span>
+      <h2>Memory</h2>
+      <p>Retrouve les paires de symboles, du niveau facile au difficile.</p>
+    </a>
+    <a class="card" href="taquin/">
+      <span>Puzzle</span>
+      <h2>Taquin</h2>
+      <p>Remets les quinze nombres dans l'ordre en glissant les cases.</p>
+    </a>
+    <a class="card" href="calcul/">
+      <span>Entraînement</span>
+      <h2>Calcul mental</h2>
+      <p>Soixante secondes de calculs, trois niveaux et un record à battre.</p>
+    </a>
+  </div>
+  <footer><a href="https://gmo657.github.io/">← Retour au hub</a></footer>
+</div>
+</body>
+</html>
